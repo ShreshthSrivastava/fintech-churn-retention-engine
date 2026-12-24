@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Secrets — CRITICAL
+.env
+*.env
+secrets.json
+
+# Raw data (large / external)
+data/raw/
+
+# n8n local volume
+n8n_data/
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db

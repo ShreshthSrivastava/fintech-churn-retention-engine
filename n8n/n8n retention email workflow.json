@@ -1,0 +1,160 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "retention-email",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ed806e46-d230-45c7-858a-046459ee88fb",
+      "name": "Webhook",
+      "webhookId": "9dfe322c-c85b-4bd2-bd29-1a1499cbf181"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get data from webhook\nconst items = $input.all();\nconst results = [];\n\nfor (const item of items) {\n  // Webhook body ke andar data hota hai\n  const d = item.json.body || item.json;\n\n  const prompt = `You are a customer success manager at a fintech payments company.\nWrite a SHORT (80-100 words) personalized retention email to a merchant.\n\nMerchant details:\n- Merchant ID: ${d.Merchant_ID}\n- Segment: ${d.Segment_Name}\n- Risk Score: ${d.Risk_Score} (high = likely to churn)\n- Annual GMV at risk: Rs.${d.GMV_at_Risk}\n\nWHY THIS MERCHANT IS AT RISK (SHAP reasons):\n${d.Top3_Reasons}\n\nIMPORTANT INTERPRETATION RULE:\nSHAP positive value means that feature pushes risk UP. If SHAP positive on Total_Txn_Count_12_mon (+2.1), it means the merchant transaction count is LOW (not high). Interpret accordingly.\n\nEMAIL REQUIREMENTS:\n- Warm, professional tone (not salesy)\n- Address the SPECIFIC reasons (mention them naturally)\n- Offer one concrete help: free POS upgrade OR dedicated account manager OR 3-month fee waiver\n- Include clear CTA: Reply to this email to schedule a 15-min call\n- Sign off as Team Fintech\n- Subject line at top: Subject: ...\n\nReturn ONLY the email. No preamble. Start with Subject:`;\n\n  const cleanPrompt = prompt.replace(/[\\n\\r\"]/g, ' ');\n\n  results.push({\n    json: {\n      Merchant_ID: d.Merchant_ID,\n      Segment_Name: d.Segment_Name,\n      Risk_Score: d.Risk_Score,\n      prompt: cleanPrompt,\n    }\n  });\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "7c1e2ce3-e04a-4808-8a89-6ae82bebbb9e",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_GROQ_API_KEY_HERE"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"openai/gpt-oss-safeguard-20b\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"={{ $json.prompt }}\"\n    }\n  ],\n  \"temperature\": 0.7,\n  \"max_tokens\": 2000,\n  \"reasoning_effort\": \"low\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "b11adf54-1216-47fb-b9ec-51e7a9b21c2b",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bd4c145b-f1ab-41b2-8741-a59ad6478ce5",
+              "name": "Merchant_ID",
+              "value": "={{ $('Webhook').item.json.body.Merchant_ID }}",
+              "type": "string"
+            },
+            {
+              "id": "d4c0b8d7-933b-457c-8190-b5fc822ee2fe",
+              "name": "Segment_Name",
+              "value": "={{ $('Webhook').item.json.body.Segment_Name }}",
+              "type": "string"
+            },
+            {
+              "id": "4b054a6a-f2ed-4741-819d-72452ba12b0d",
+              "name": "Risk_Score",
+              "value": "={{ $('Webhook').item.json.body.Risk_Score }}",
+              "type": "string"
+            },
+            {
+              "id": "9bcdc118-54c4-4471-a391-4c77db7c6fda",
+              "name": "GMV_at_Risk",
+              "value": "={{ $('Webhook').item.json.body.GMV_at_Risk }}",
+              "type": "string"
+            },
+            {
+              "id": "006b00ed-936c-4c4b-92dc-b15e6412a00b",
+              "name": "Email",
+              "value": "={{ $json.choices[0].message.content }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        672,
+        0
+      ],
+      "id": "6c359899-608d-4572-83d5-345408515933",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "a921e4a2-c315-47fe-b154-a7bf06b04b7c",
+  "meta": {
+    "instanceId": "5c643cf6b76ac79467ac6b1205b4d5bd559e72b95d434f8eb6e231d43910dca2"
+  },
+  "nodeGroups": [],
+  "id": "CtUpOduKFqeb2krT",
+  "tags": []
+}

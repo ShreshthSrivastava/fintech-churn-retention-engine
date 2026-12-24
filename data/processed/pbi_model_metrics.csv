@@ -1,0 +1,11 @@
+metric,value
+Test PR-AUC,0.962
+Test ROC-AUC,0.991
+TP,251.0
+FP,8.0
+FN,74.0
+TN,1693.0
+Recall (Churn),0.772
+Precision (Churn),0.969
+Decile-1 Lift,6.17
+Decile-1 Recall (top 10%),0.615
